@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>Punk Quiz</title>
+<style>
+
+body{
+  margin:0;
+  font-family: Arial, Helvetica, sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  background:#ff0033;
+  background-image:
+    radial-gradient(circle at 20% 20%, #ff3355, transparent 40%),
+    radial-gradient(circle at 80% 60%, #ff0022, transparent 40%),
+    radial-gradient(circle at 50% 90%, #ff4466, transparent 40%);
+  box-shadow: inset 0 0 120px #990011, inset 0 0 200px #550000;
+}
+
+.container{
+  width:1100px;
+  min-height:750px;
+  padding:60px;
+  border:4px solid #39ff14;
+  box-shadow:0 0 25px #39ff14,0 0 60px yellow;
+  text-align:center;
+  position:relative;
+  font-size:2.2em;
+  color:white;
+
+  background:
+    linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.75)),
+    url("https://upload.wikimedia.org/wikipedia/commons/3/3a/Brick_wall_texture_dark.jpg");
+  background-size:cover;
+  background-position:center;
+}
+
+button{
+  padding:20px 35px;
+  margin:14px;
+  font-size:32px;
+  border:none;
+  cursor:pointer;
+  background:black;
+  color:#39ff14;
+  border:2px solid #39ff14;
+}
+
+button:hover{
+  background:#39ff14;
+  color:black;
+}
+
+.answers button{
+  display:block;
+  width:60%;
+  margin:15px auto;
+}
+
+.correct{color:#39ff14}
+.user{color:pink}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<div id="startScreen">
+<h1 style="font-size:90px; letter-spacing:6px;">⚡ PUNK QUIZ ⚡</h1>
+<p>Velg vanskelighetsgrad</p>
+
+<button onclick="startQuiz('lett')">LETT</button>
+<button onclick="startQuiz('middels')">MIDDELS</button>
+<button onclick="startQuiz('vanskelig')">VANSKELIG</button>
+<button onclick="startQuiz('ekspert')">EKSPERT</button>
+<button onclick="startQuiz('bornpunk')">BORN PUNK</button>
+
+</div>
+
+<div id="quiz" style="display:none">
+<div id="timer" style="font-size:48px; margin-bottom:20px; color:#ff4444;">01:00</div>
+<h2 id="question" style="font-size:64px; margin-bottom:40px;"></h2>
+<div class="answers" id="answers"></div>
+
+</div>
+
+<div id="result" style="display:none"></div>
+
+</div>
+
+<script>
+
+let currentQuestion=0
+let score=0
+let userAnswers=[]
+let correctAnswers=[]
+let currentQuiz=[]
+let shuffledAnswers=[]
+let currentCorrectIndex=null
+let timeLeft=60
+let timerInterval=null
+
+const quizzes={
+
+lett:[
+{q:"Hva slags musikkstil er punk?",a:["Rask rock","Opera","Country","Jazz"],c:0},
+{q:"Hva slags jakke er vanlig i punk?",a:["Skinnjakke","Frakk","Blazer","Regnjakke"],c:0},
+{q:"Hva kalles en høy punkfrisyre?",a:["Mohawk","Hestehale","Flette","Bob"],c:0},
+{q:"Hva brukes ofte på punkklær?",a:["Nagler","Paljetter","Sløyfer","Perler"],c:0},
+{q:"Hva symboliserer Ⓐ i punk?",a:["Anarki","Atom","Afrika","Arkitektur"],c:0},
+{q:"Hva betyr DIY?",a:["Do It Yourself","Do It Yesterday","Dance In Youth","Destroy It Young"],c:0},
+{q:"Hva slags energi har punkmusikk?",a:["Rask og høy","Rolig","Svært stille","Langsom"],c:0},
+{q:"Hva brukes ofte på punkjakker?",a:["Sikkerhetsnåler","Slips","Kniplinger","Bånd"],c:0},
+{q:"Hva gjør publikum ofte på punkkonsert?",a:["Mosher","Sitter stille","Danser vals","Sover"],c:0},
+{q:"Hva handler punk ofte om?",a:["Opprør","Kontorliv","Skole","Matlaging"],c:0}
+],
+
+middels:[
+{q:"Hvilket band sang 'God Save the Queen'?",a:["Sex Pistols","Queen","U2","Coldplay"],c:0},
+{q:"Hvilket band lagde sangen 'London Calling'?",a:["The Clash","ABBA","Metallica","Oasis"],c:0},
+{q:"Hvilket amerikansk band er kjent for korte raske punklåter?",a:["Ramones","Beatles","Eagles","Bon Jovi"],c:0},
+{q:"Hva betyr DIY‑kulturen i punk?",a:["Lag ting selv","Kjøp alt ferdig","Følg regler","Kopier andre"],c:0},
+{q:"Hva slags kunst forbindes ofte med punk?",a:["Graffiti","Akvarell","Portrettmaling","Keramikk"],c:0},
+{q:"Hva slags konsertstemning er vanlig i punk?",a:["Kaotisk og energisk","Rolig","Formell","Stille"],c:0},
+{q:"Hva slags hårfarger er vanlig i punk?",a:["Sterke farger","Bare grå","Bare brun","Bare blond"],c:0},
+{q:"Hva slags tempo er vanlig i punklåter?",a:["Raskt","Langsomt","Veldig rolig","Varierer lite"],c:0},
+{q:"Hva kalles det når publikum kolliderer i en ring?",a:["Moshpit","Polonese","Ballett","Swing"],c:0},
+{q:"Hva slags klær lager mange punkere selv?",a:["DIY‑klær","Uniformer","Dress","Skoleklær"],c:0}
+],
+
+vanskelig:[
+{q:"Hvilket land var sentralt i starten av punk på 1970‑tallet?",a:["Storbritannia","Italia","Canada","Brasil"],c:0},
+{q:"Hvilket album ga Sex Pistols ut i 1977?",a:["Never Mind the Bollocks","London Calling","Rocket to Russia","Dookie"],c:0},
+{q:"Hva er vanlig gitarstil i punk?",a:["Enkle power‑akkorder","Lang jazzsolo","Klassisk fingerstil","Akustisk picking"],c:0},
+{q:"Hva slags produksjon har mange tidlige punkplater?",a:["Rå og enkel","Orkestral","Symfonisk","Elektronisk"],c:0},
+{q:"Hva slags konsertsteder startet mange punkband i?",a:["Små klubber","Operaer","Teatre","Stadioner"],c:0},
+{q:"Hva slags typografi brukes ofte i punkgrafikk?",a:["Ujevne collage‑bokstaver","Elegant kalligrafi","Serif‑tekst","Minimal sans serif"],c:0},
+{q:"Hva slags holdning forbindes med punk?",a:["Anti‑establishment","Formell","Tradisjonell","Konservativ"],c:0},
+{q:"Hva slags hårstil ble ikonisk i punk?",a:["Farget mohawk","Kort sideskill","Lang hestehale","Permanent"],c:0},
+{q:"Hva slags energi har punkkonserter?",a:["Aggressiv","Meditativ","Avslappet","Kontrollert"],c:0},
+{q:"Hva brukes ofte i punkplakater?",a:["Kollasj av tekst og bilder","Fotorealistisk maleri","3D‑grafikk","Naturfoto"],c:0}
+],
+
+ekspert:[
+{q:"Hvilket år ble bandet Ramones dannet?",a:["1974","1981","1968","1990"],c:0},
+{q:"Hva het den berømte punkklubben i New York?",a:["CBGB","Studio 54","Apollo","Limelight"],c:0},
+{q:"Hvilken by var sentrum for britisk punk?",a:["London","Manchester","Liverpool","Glasgow"],c:0},
+{q:"Hvem var manager for Sex Pistols?",a:["Malcolm McLaren","Rick Rubin","Brian Epstein","Phil Spector"],c:0},
+{q:"Hvilket Ramones‑album kom i 1977?",a:["Rocket to Russia","Dookie","London Calling","Bleach"],c:0},
+{q:"Hva slags basslinjer er vanlig i punk?",a:["Raske og enkle","Slap‑bass","Jazzimprovisasjon","Funkgroove"],c:0},
+{q:"Hva slags struktur har mange punklåter?",a:["Korte og enkle","10‑minutters epics","Symfoniske deler","Instrumentale"],c:0},
+{q:"Hva slags estetikk brukes i punkcovere?",a:["DIY‑collage","Fotorealistisk kunst","3D‑render","Minimalisme"],c:0},
+{q:"Hva slags publikumskultur er typisk?",a:["Stage diving","Sitteplasser","Slowdance","Teaterklapping"],c:0},
+{q:"Hva slags budskap hadde mange punkband?",a:["Politisk kritikk","Romantikk","Naturpoesi","Eventyr"],c:0}
+],
+
+bornpunk:[
+{q:"Hvilket band spilte på CBGB og regnes som pionerer i amerikansk punk?",a:["Ramones","Nirvana","Metallica","U2"],c:0},
+{q:"Hvilket år ga The Clash ut 'London Calling'?",a:["1979","1985","1973","1991"],c:0},
+{q:"Hvilket kunstuttrykk inspirerte mye av punkens visuelle stil?",a:["Dadaistisk collage","Renessansemaleri","Barokk kunst","Impresjonisme"],c:0},
+{q:"Hva var en viktig del av punkens DIY‑økonomi?",a:["Fanziner","TV‑reklame","Store plateselskaper","Radiohits"],c:0},
+{q:"Hvilken britisk designer populariserte punkmote med McLaren?",a:["Vivienne Westwood","Donatella Versace","Karl Lagerfeld","Tom Ford"],c:0},
+{q:"Hvilken by var sentrum for hardcore‑punken i USA på 1980‑tallet?",a:["Los Angeles","Miami","Dallas","Denver"],c:0},
+{q:"Hvilket band regnes som pionerer i hardcore punk?",a:["Black Flag","Pink Floyd","Aerosmith","Journey"],c:0},
+{q:"Hva var vanlig lengde på tidlige punklåter?",a:["Under 3 minutter","10 minutter","20 minutter","Over 30 minutter"],c:0},
+{q:"Hva slags publikumskultur oppstod i hardcore‑scenen?",a:["Circle pit","Vals","Sittende konsert","Teaterapplaus"],c:0},
+{q:"Hva var hovedideen bak punkbevegelsen?",a:["Utfordre systemet og skape selv","Følge tradisjoner","Perfeksjonere teknikk","Imitere klassisk rock"],c:0}
+]
+
+};
+
+function startQuiz(level){
+
+currentQuiz=quizzes[level]
+currentQuestion=0
+score=0
+userAnswers=[]
+
+document.getElementById("startScreen").style.display="none"
+document.getElementById("quiz").style.display="block"
+
+resetTimer()
+startTimer()
+showQuestion()
+
+}
+
+function showQuestion(){
+resetTimer()
+startTimer()
+
+let q=currentQuiz[currentQuestion]
+
+document.getElementById("question").innerText=q.q
+
+// lag en kopi av svarene og bland dem
+let answers=q.a.map((text,i)=>({text:text,correct:i===q.c}))
+
+for(let i=answers.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1))
+;[answers[i],answers[j]]=[answers[j],answers[i]]
+}
+
+shuffledAnswers=answers
+currentCorrectIndex=answers.findIndex(a=>a.correct)
+correctAnswers[currentQuestion]=answers[currentCorrectIndex].text
+
+let answersHTML=""
+
+answers.forEach((ans,i)=>{
+answersHTML+=`<button onclick="selectAnswer(${i})">${ans.text}</button>`
+})
+
+
+document.getElementById("answers").innerHTML=answersHTML
+
+}
+
+function selectAnswer(i){
+clearInterval(timerInterval)
+
+// lagre brukerens svar
+userAnswers[currentQuestion]=shuffledAnswers[i].text
+
+if(i===currentCorrectIndex) score++
+
+// gå automatisk til neste spørsmål
+currentQuestion++
+
+if(currentQuestion>=currentQuiz.length){
+  showResult()
+}else{
+  showQuestion()
+}
+
+}
+
+function showResult(){
+clearInterval(timerInterval)
+
+document.getElementById("quiz").style.display="none"
+
+let html=`<h2>Resultat: ${score}/${currentQuiz.length}</h2>`
+
+currentQuiz.forEach((q,i)=>{
+
+html+=`<p>${q.q}<br>
+Riktig svar: <span class='correct'>${correctAnswers[i]}</span><br>
+Ditt svar: <span class='user'>${userAnswers[i]??"Ingen"}</span></p>`
+
+})
+
+
+html+=`<br><button onclick="goHome()">TILBAKE</button>`
+
+document.getElementById("result").innerHTML=html
+
+document.getElementById("result").style.display="block"
+
+}
+
+function startTimer(){
+
+const timerEl=document.getElementById("timer")
+
+timerInterval=setInterval(()=>{
+
+timeLeft--
+
+let sec=timeLeft<10?"0"+timeLeft:timeLeft
+
+timerEl.innerText="00:"+sec
+
+if(timeLeft<=0){
+clearInterval(timerInterval)
+userAnswers[currentQuestion]=null
+currentQuestion++
+
+if(currentQuestion>=currentQuiz.length){
+showResult()
+}else{
+showQuestion()
+}
+}
+
+},1000)
+
+}
+
+function goHome(){
+
+document.getElementById("result").style.display="none"
+document.getElementById("startScreen").style.display="block"
+
+}
+
+function resetTimer(){
+clearInterval(timerInterval)
+timeLeft=60
+const timerEl=document.getElementById("timer")
+if(timerEl) timerEl.innerText="01:00"
+}
+
+</script>
+
+</body>
+</html>
